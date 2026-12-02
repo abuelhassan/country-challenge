@@ -1004,7 +1004,7 @@
 
     // ─── Map setup (D3 + GeoJson) ────────────────────────────────────────────────
     const container = document.getElementById('map-container');
-    const svg = d3.select(container).append('svg');
+    const svg = d3.select(container).append('svg').attr('preserveAspectRatio', 'xMidYMin slice');
     const g = svg.append('g');
     const dotsG = svg.append('g'); // rendered on top of everything in g
 
@@ -1030,9 +1030,14 @@
         });
     svg.call(zoom);
 
+    let fittedWidth = 0;
+
     function fitMap() {
         const w = container.clientWidth;
         const h = container.clientHeight;
+        // On phones a height-only change is the keyboard opening/closing: the SVG crops its bottom (preserveAspectRatio slice) so the view stays put.
+        if (phoneQuery.matches && w === fittedWidth) return;
+        fittedWidth = w;
         svg.attr('viewBox', `0 0 ${w} ${h}`);
         projection.fitSize([w, h], {type: 'Sphere'});
         path.projection(projection);
@@ -1091,6 +1096,7 @@
 
             const w = container.clientWidth;
             const h = container.clientHeight;
+            fittedWidth = w;
             svg.attr('viewBox', `0 0 ${w} ${h}`);
             projection.fitSize([w, h], {type: 'Sphere'});
 
