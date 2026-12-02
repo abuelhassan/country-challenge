@@ -2,6 +2,8 @@
 
 A geography game where you have 15 minutes to name as many countries as possible. Type a country name and press Enter — if it's correct, it lights up on the map.
 
+You can enter answers in English or Arabic. Arabic answers accept diacritics, common spelling variants, and optional spaces between words.
+
 The sidebar also tracks your **proximity penalty** (lower is better):
 
 - Your first correct country is free.
@@ -32,11 +34,13 @@ Then open the URL shown in the terminal.
 
 ## Regenerating scoring data
 
-After changing country geometry, regenerate the merged map using the existing workflow, then run:
+After changing country data, including answer aliases, regenerate the merged map using the existing workflow, then run:
 
 ```bash
 node scripts/build_proximity.cjs
-node --test tests/proximity.test.cjs
+node --test tests/*.test.cjs
 ```
 
 The generator writes `proximity.json`, containing the country-to-country distance matrix. It uses only Node's built-in modules. `scripts/proximity-config.json` contains corrections for real shared land borders that the simplified geometry does not capture accurately; rebuild after changing those too. The tests check that the generated data matches both inputs.
+
+Arabic country names are based on [Unicode CLDR 48](https://www.unicode.org/cldr/charts/48/summary/ar.html), with additional common names in each country's `alts` list.

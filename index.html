@@ -668,7 +668,7 @@
     <div id="title">Country Challenge</div>
     <div id="timer">15:00</div>
     <div id="input-wrap">
-        <input id="country-input" type="text" placeholder="Type a country…" autocomplete="off" disabled/>
+        <input id="country-input" type="text" dir="auto" placeholder="Type a country…" autocomplete="off" disabled/>
     </div>
     <div id="feedback"></div>
     <canvas id="confetti-canvas"></canvas>
@@ -718,14 +718,23 @@
 
     const lookup = new Map();
 
-    function norm(s) {
-        return s.normalize('NFKD')
+    function norm(value) {
+        const normalized = value.normalize('NFKD')
             .toLowerCase()
             .replace(/\p{M}/gu, '')
             .replace(/['‘’ʼ.]/g, '')
-            .replace(/\p{Dash_Punctuation}/gu, ' ')
-            .replace(/\s+/g, ' ')
-            .trim();
+            .replace(/\p{Dash_Punctuation}/gu, ' ');
+
+        if (/\p{Script=Arabic}/u.test(normalized)) {
+            return normalized
+                .replace(/[\s\p{Cf}\p{P}ـ]/gu, '')
+                .replace(/ٱ/g, 'ا')
+                .replace(/[ىی]/g, 'ي')
+                .replace(/ک/g, 'ك')
+                .replace(/ة/g, 'ه');
+        }
+
+        return normalized.replace(/\s+/g, ' ').trim();
     }
 
     // ─── Spotlight state ─────────────────────────────────────────────────────────
@@ -1143,7 +1152,7 @@
 
     // ─── Events ──────────────────────────────────────────────────────────────────
     inputEl.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && gameActive) {
+        if (e.key === 'Enter' && !e.isComposing && gameActive) {
             const val = inputEl.value;
             if (guess(val)) inputEl.value = '';
             e.preventDefault();
