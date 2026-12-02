@@ -1015,12 +1015,18 @@
         return Math.max(phoneQuery.matches ? 3 : 6, projection.scale() * 0.03);
     }
 
+    const DOT_RADIUS = 2;
+    function dotRadius() {
+        return DOT_RADIUS / d3.zoomTransform(svg.node()).k;
+    }
+
     // Zoom behaviour
     const zoom = d3.zoom()
         .scaleExtent([1, 12])
         .on('zoom', e => {
             g.attr('transform', e.transform);
             dotsG.attr('transform', e.transform);
+            dotsG.selectAll('.hint-dot').attr('r', DOT_RADIUS / e.transform.k);
         });
     svg.call(zoom);
 
@@ -1139,7 +1145,7 @@
                             .attr('id', `dot-${f.id}`)
                             .attr('cx', c[0])
                             .attr('cy', c[1])
-                            .attr('r', 2);
+                            .attr('r', dotRadius());
                     }
                 }
             });
@@ -1241,7 +1247,7 @@
                     .attr('id', `dot-${id}`)
                     .attr('cx', c[0])
                     .attr('cy', c[1])
-                    .attr('r', 2);
+                    .attr('r', dotRadius());
             }
         });
         scoreEl.textContent = '0';
