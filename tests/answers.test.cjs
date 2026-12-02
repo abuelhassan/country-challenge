@@ -62,6 +62,12 @@ test('Arabic answers can omit a leading definite article', () => {
     assert.equal(matchAnswer('بانيا'), undefined);
 });
 
+test('the Arabic Philippines spelling فيليبين is an exact match with or without the article', () => {
+    for (const answer of ['فيليبين', 'الفيليبين']) {
+        assert.equal(answers.get(normalizeAnswer(answer))?.name, 'Philippines');
+    }
+});
+
 test('explicit answers take precedence over inferred article variants', () => {
     const explicit = {name: 'Explicit', alts: ['مكسيك']};
     const withArticle = {name: 'With article', alts: ['المكسيك']};
@@ -127,6 +133,7 @@ test('the two-edit limit starts at six letters', () => {
 
 test('long English and Arabic guesses tolerate three edits', () => {
     assert.equal(matchAnswer('Phlippnez'), 'Philippines');
+    assert.equal(matchAnswer('phillipnes'), 'Philippines');
     assert.equal(matchAnswer('قاراخستام'), 'Kazakhstan');
 });
 
