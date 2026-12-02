@@ -162,7 +162,7 @@ test('generated distance-only data matches the map and geographic corrections', 
         }
         assert.ok(scorer.record(ids[i]));
     }
-    assert.equal(scorer.guessed.size, 196);
+    assert.equal(scorer.guessed.size, 197);
     assert.ok(Number.isFinite(scorer.total));
     for (const [a, b] of config.landBorderCorrections) assert.equal(mapDistance(a, b), 0);
 });

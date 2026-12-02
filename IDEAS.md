@@ -50,7 +50,7 @@ Remaining user experience and feature ideas, ordered roughly by priority.
 
 ## Country facts
 
-- Expand the existing spotlight beyond the 15 countries that currently have facts.
+- Expand the existing spotlight beyond the 16 countries that currently have facts.
 - Let players browse country facts during post-game review.
 - Include sources and review dates for facts that can change over time.
 
