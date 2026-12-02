@@ -755,6 +755,65 @@
         return answers;
     }
 
+    function editDistance(first, second) {
+        const distances = Array.from({length: first.length + 1}, (_, row) => [row]);
+        distances[0] = Array.from({length: second.length + 1}, (_, column) => column);
+        const lastSeenRow = new Map();
+
+        for (let row = 1; row <= first.length; row++) {
+            let lastMatchingColumn = 0;
+            for (let column = 1; column <= second.length; column++) {
+                const swapRow = lastSeenRow.get(second[column - 1]);
+                const swapColumn = lastMatchingColumn;
+                const same = first[row - 1] === second[column - 1];
+                if (same) lastMatchingColumn = column;
+
+                let best = Math.min(
+                    distances[row - 1][column] + 1,
+                    distances[row][column - 1] + 1,
+                    distances[row - 1][column - 1] + (same ? 0 : 1)
+                );
+                if (swapRow && swapColumn) {
+                    const between = (row - swapRow - 1) + (column - swapColumn - 1);
+                    best = Math.min(best, distances[swapRow - 1][swapColumn - 1] + between + 1);
+                }
+                distances[row][column] = best;
+            }
+            lastSeenRow.set(first[row - 1], row);
+        }
+        return distances[first.length][second.length];
+    }
+
+    function findAnswer(answers, key) {
+        const exact = answers.get(key);
+        if (exact || !/^(?:[\p{Script=Latin} ]+|\p{Script=Arabic}+)$/u.test(key)) return exact;
+
+        const minimumLetters = 6;
+        const minimumThreeEditLetters = 9;
+        const characters = [...key];
+        const guessLetters = key.match(/\p{L}/gu)?.length ?? 0;
+        let closestDistance = 1;
+        if (guessLetters >= minimumThreeEditLetters) closestDistance = 3;
+        else if (guessLetters >= minimumLetters) closestDistance = 2;
+        const closestCountries = new Map();
+        let hasLongAlias = false;
+        for (const [alias, country] of answers) {
+            const aliasCharacters = [...alias];
+            if (Math.abs(characters.length - aliasCharacters.length) > closestDistance) continue;
+            const distance = editDistance(characters, aliasCharacters);
+            if (distance > closestDistance) continue;
+            if (distance < closestDistance) {
+                closestDistance = distance;
+                closestCountries.clear();
+                hasLongAlias = false;
+            }
+            closestCountries.set(country.id, country);
+            const requiredLetters = distance === 3 ? minimumThreeEditLetters : minimumLetters;
+            hasLongAlias ||= (alias.match(/\p{L}/gu)?.length ?? 0) >= requiredLetters;
+        }
+        return hasLongAlias && closestCountries.size === 1 ? closestCountries.values().next().value : undefined;
+    }
+
     // ─── Spotlight state ─────────────────────────────────────────────────────────
 
     // ─── Game state ─────────────────────────────────────────────────────────────
@@ -1113,7 +1172,7 @@
         if (!gameActive || !proximityScorer) return false;
         const key = norm(raw);
         if (!key) return false;
-        const country = lookup.get(key);
+        const country = findAnswer(lookup, key);
         if (!country) {
             setFeedback('Not found', 'fb-err');
             inputEl.classList.add('wrong');

@@ -4,6 +4,8 @@ A geography game where you have 15 minutes to name as many countries as possible
 
 You can enter answers in English or Arabic. Arabic answers accept diacritics, common spelling variants, optional spaces between words, and omission of a leading definite article (`ال`).
 
+English and Arabic guesses can have missing, extra, incorrect, or swapped characters. Guesses of six to eight letters allow up to two edits, and guesses of nine or more allow up to three. Shorter guesses allow one edit. A typo counts when only one country is closest and its matching name or alias has at least six letters, or nine for a three-edit match.
+
 The sidebar also tracks your **proximity penalty** (lower is better):
 
 - Your first correct country is free.

@@ -6,7 +6,9 @@ const vm = require('node:vm');
 
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const answerSource = html.slice(html.indexOf('    function norm('), html.indexOf('    // ─── Spotlight state'));
-const {norm: normalizeAnswer, buildAnswerLookup} = vm.runInNewContext(answerSource + '\n({norm, buildAnswerLookup})');
+const {norm: normalizeAnswer, buildAnswerLookup, findAnswer} = vm.runInNewContext(
+    answerSource + '\n({norm, buildAnswerLookup, findAnswer})'
+);
 const world = JSON.parse(fs.readFileSync(path.join(__dirname, '../countries_merged.geojson'), 'utf8'));
 const countries = world.features.filter(({properties}) => properties.game_name).map(({id, properties}) =>
     ({id, name: properties.game_name, alts: properties.alts})
@@ -14,7 +16,7 @@ const countries = world.features.filter(({properties}) => properties.game_name).
 const answers = buildAnswerLookup(countries);
 
 function matchAnswer(answer) {
-    return answers.get(normalizeAnswer(answer))?.name;
+    return findAnswer(answers, normalizeAnswer(answer))?.name;
 }
 
 test('every playable entry has an Arabic answer and all aliases resolve without collisions', () => {
@@ -91,5 +93,66 @@ test('English names and aliases still use the existing matching rules', () => {
         [' hong kong ', 'Hong Kong'],
     ];
     for (const [answer, name] of cases) assert.equal(matchAnswer(answer), name, answer);
-    assert.equal(matchAnswer('hong kongg'), undefined);
+});
+
+test('English and Arabic answers tolerate one edit after normalization', () => {
+    const cases = [
+        ['Phillippines', 'Philippines'],
+        ['Philipines', 'Philippines'],
+        ['Philippinas', 'Philippines'],
+        ['Philippnies', 'Philippines'],
+        ['المكسك', 'Mexico'],
+        ['هونغ كوننغ', 'Hong Kong'],
+        ['هُونغ كُـونْك', 'Hong Kong'],
+        ['هونغ كنوغ', 'Hong Kong'],
+    ];
+    for (const [answer, name] of cases) assert.equal(matchAnswer(answer), name, answer);
+});
+
+test('long English and Arabic guesses tolerate two edits', () => {
+    assert.equal(matchAnswer('Phillipines'), 'Philippines');
+    assert.equal(matchAnswer('هونه كونو'), 'Hong Kong');
+    const country = {id: 'sample', name: 'Sampleabc', alts: []};
+    const lookup = buildAnswerLookup([country]);
+    assert.equal(findAnswer(lookup, normalizeAnswer('Sampleca')), country);
+});
+
+test('the two-edit limit starts at six letters', () => {
+    const country = {id: 'sample', name: 'Sample', alts: []};
+    const lookup = buildAnswerLookup([country]);
+    assert.equal(findAnswer(lookup, normalizeAnswer('Samzlu')), country);
+    assert.equal(findAnswer(lookup, normalizeAnswer('Samzl')), undefined);
+    assert.equal(findAnswer(lookup, normalizeAnswer('Sampl')), country);
+});
+
+test('long English and Arabic guesses tolerate three edits', () => {
+    assert.equal(matchAnswer('Phlippnez'), 'Philippines');
+    assert.equal(matchAnswer('قاراخستام'), 'Kazakhstan');
+});
+
+test('three edits require nine letters in both the guess and the matching alias', () => {
+    const country = {id: 'sample', name: 'Abcd Efghi', alts: ['Defghijk']};
+    const lookup = buildAnswerLookup([country]);
+    assert.equal(findAnswer(lookup, normalizeAnswer('Xbcd Yfghz')), country);
+    assert.equal(findAnswer(lookup, normalizeAnswer('Xbcd Zfgh')), undefined);
+    assert.equal(findAnswer(lookup, normalizeAnswer('Xefzhijkl')), undefined);
+});
+
+test('short aliases, ambiguous guesses, and more than three edits do not get corrected', () => {
+    for (const guess of ['Egyp', 'Nigeri', 'Phxlyppinaz', 'مص', 'هونه كونوب']) {
+        assert.equal(matchAnswer(guess), undefined, guess);
+    }
+});
+
+test('exact answers take priority and fuzzy matches count distinct countries', () => {
+    const first = {id: 'first', name: 'Sampleland', alts: ['Samplelond']};
+    const second = {id: 'second', name: 'Samplelind', alts: []};
+    const lookup = buildAnswerLookup([first, second]);
+    assert.equal(findAnswer(lookup, normalizeAnswer('Sampleland')), first);
+    assert.equal(findAnswer(lookup, normalizeAnswer('Samplelan')), first);
+    assert.equal(findAnswer(lookup, normalizeAnswer('Samplelend')), undefined);
+    assert.equal(findAnswer(lookup, normalizeAnswer('Samplolend')), undefined);
+    assert.equal(findAnswer(lookup, normalizeAnswer('Samplolanz')), first);
+    assert.equal(findAnswer(lookup, normalizeAnswer('Samplolenz')), undefined);
+    assert.equal(findAnswer(buildAnswerLookup([first]), normalizeAnswer('Samplelend')), first);
 });
