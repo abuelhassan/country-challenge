@@ -716,7 +716,7 @@
     // Country data is loaded from countries_merged.geojson (game_name/alts in properties)
     let COUNTRIES = [];
 
-    const lookup = new Map();
+    let lookup = new Map();
 
     function norm(value) {
         const normalized = value.normalize('NFKD')
@@ -735,6 +735,24 @@
         }
 
         return normalized.replace(/\s+/g, ' ').trim();
+    }
+
+    function buildAnswerLookup(countries) {
+        const answers = new Map();
+        const articleVariants = new Map();
+        for (const country of countries) {
+            for (const answer of [country.name, ...country.alts]) {
+                const key = norm(answer);
+                answers.set(key, country);
+                if (key.length > 2 && /^[اٱ]\p{M}*ل/u.test(answer.trimStart().normalize('NFC'))) {
+                    articleVariants.set(key.slice(2), country);
+                }
+            }
+        }
+        for (const [key, country] of articleVariants) {
+            if (!answers.has(key)) answers.set(key, country);
+        }
+        return answers;
     }
 
     // ─── Spotlight state ─────────────────────────────────────────────────────────
@@ -880,10 +898,9 @@
                 if (!f.properties.game_name) return;
                 const c = {id: f.id, name: f.properties.game_name, alts: f.properties.alts || [], continent: f.properties.continent || 'Other'};
                 COUNTRIES.push(c);
-                lookup.set(norm(c.name), c);
-                c.alts.forEach(alt => lookup.set(norm(alt), c));
                 idLookup.set(c.id, c);
             });
+            lookup = buildAnswerLookup(COUNTRIES);
             document.getElementById('total-countries').textContent = COUNTRIES.length;
             renderSidebar();
 

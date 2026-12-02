@@ -2,7 +2,7 @@
 
 A geography game where you have 15 minutes to name as many countries as possible. Type a country name and press Enter — if it's correct, it lights up on the map.
 
-You can enter answers in English or Arabic. Arabic answers accept diacritics, common spelling variants, and optional spaces between words.
+You can enter answers in English or Arabic. Arabic answers accept diacritics, common spelling variants, optional spaces between words, and omission of a leading definite article (`ال`).
 
 The sidebar also tracks your **proximity penalty** (lower is better):
 
